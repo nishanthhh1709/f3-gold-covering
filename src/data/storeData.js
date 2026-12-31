@@ -5,13 +5,14 @@
    and existing Rings data/assets are retained in catalog storage.
    ========================================================================== */
 window.F3StoreData = {
-  // Point this to your deployed Python backend URL (e.g. 'https://f3-api.onrender.com')
-  // Leave empty '' when serving static GitHub Pages without a backend, or set
-  // 'http://127.0.0.1:8000' when running `python backend/server.py` locally.
-  apiBaseUrl:
-    typeof window !== 'undefined' && window.location && window.location.port === '8000'
-      ? ''
-      : 'http://127.0.0.1:8000',
+  // Live Supabase backend configuration (safe publishable key protected by RLS)
+  supabase: {
+    url: 'https://dwqleurofmkbgepvsalo.supabase.co',
+    publishableKey: 'sb_publishable_I_tJgOAxBt9GxfberLmk_A_RfEWGyvT',
+  },
+
+  // Optional local Python backend fallback URL (unused when Supabase is configured)
+  apiBaseUrl: '',
 
   brand: {
     name: 'F3 Gold Covering',

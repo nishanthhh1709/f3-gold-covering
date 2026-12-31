@@ -49,33 +49,39 @@
       if (!cust.name.trim() || !cust.phone.trim()) return;
       setSubmitting(true);
       try {
-        const res = await fetch(`${apiBaseUrl || ''}/api/orders`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            customerName: cust.name.trim(),
-            phone: cust.phone.trim(),
-            city: cust.city.trim(),
-            items: items.map((i) => ({
-              title: i.title,
-              category: i.category || 'Jewelry',
-              qty: i.qty,
-              price: i.price,
-              toneLabel: i.toneLabel,
-              size: i.size,
-            })),
-            source: 'Website',
-          }),
-        });
-        if (!res.ok) throw new Error('Order failed');
-        const data = await res.json();
+        const orderPayload = {
+          customerName: cust.name.trim(),
+          phone: cust.phone.trim(),
+          city: cust.city.trim(),
+          items: items.map((i) => ({
+            title: i.title,
+            category: i.category || 'Jewelry',
+            qty: i.qty,
+            price: i.price,
+            toneLabel: i.toneLabel,
+            size: i.size,
+          })),
+          source: 'Website',
+        };
+        let savedOrder = null;
+        if (window.F3Supabase && window.F3Supabase.isConfigured()) {
+          savedOrder = await window.F3Supabase.createOrder(orderPayload);
+        } else {
+          const res = await fetch(`${apiBaseUrl || ''}/api/orders`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(orderPayload),
+          });
+          if (!res.ok) throw new Error('Order failed');
+          savedOrder = await res.json();
+        }
         setCust({ name: '', phone: '', city: '' });
         setShowCheckoutForm(false);
         onClearCart();
         onClose();
-        onToast(`Order ${data.orderId} saved! Our team will confirm shortly.`);
+        onToast(`Order ${savedOrder.orderId} saved! Our team will confirm shortly.`);
       } catch (err) {
-        onToast('Backend offline — please tap Confirm Order on WhatsApp.');
+        onToast('Could not submit order online — please tap Confirm Order on WhatsApp.');
       } finally {
         setSubmitting(false);
       }

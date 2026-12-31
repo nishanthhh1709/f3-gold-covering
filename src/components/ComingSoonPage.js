@@ -55,6 +55,17 @@
       }
       setNotifyState({ status: 'loading', message: 'Saving your reminder...' });
       try {
+        if (window.F3Supabase && window.F3Supabase.isConfigured()) {
+          const result = await window.F3Supabase.addSubscriber(val);
+          setNotifyValue('');
+          setNotifyState({
+            status: 'success',
+            message: result.alreadyExists
+              ? 'You are already on our VIP launch list — see you on 04/01/2027!'
+              : 'Saved! We will notify you the moment F3 Gold Covering launches.',
+          });
+          return;
+        }
         const endpoint = (apiBaseUrl || '') + '/api/subscribers';
         const res = await fetch(endpoint, {
           method: 'POST',
@@ -65,13 +76,7 @@
         setNotifyValue('');
         setNotifyState({ status: 'success', message: 'Thank you! We will notify you the moment F3 launches.' });
       } catch (err) {
-        try {
-          const existing = JSON.parse(window.localStorage.getItem('f3_launch_subscribers') || '[]');
-          if (!existing.includes(val)) existing.push(val);
-          window.localStorage.setItem('f3_launch_subscribers', JSON.stringify(existing));
-        } catch (e2) {}
-        setNotifyValue('');
-        setNotifyState({ status: 'success', message: 'Saved! We cannot wait to welcome you on launch day.' });
+        setNotifyState({ status: 'error', message: 'Could not save right now. Please try again or DM us on WhatsApp.' });
       }
     };
 

@@ -68,32 +68,18 @@
 
     const showToast = useCallback((message) => setToast(message), []);
 
-    // Optional live catalog fetch from Python backend (gracefully falls back to storeData.js)
+    // Live catalog fetch from Supabase (falls back cleanly to local storeData.products when empty/offline)
     const refreshCatalogFromBackend = useCallback(async () => {
-      if (!data.apiBaseUrl && window.location.port !== '8000') return;
       try {
-        const res = await fetch(`${data.apiBaseUrl || ''}/api/products`);
-        if (!res.ok) return;
-        const json = await res.json();
-        if (Array.isArray(json.products) && json.products.length > 0) {
-          // Merge backend fields while keeping rich local alt/sizes/specs defaults
-          const merged = json.products.map((bp) => {
-            const local = data.products.find((lp) => lp.id === bp.id) || {};
-            return Object.assign(
-              {
-                sizes: ['Standard'],
-                specs: ['Micro-Gold Covering Finish', '6 Month Color Warranty'],
-                alt: bp.title,
-                featuredTopLevel: bp.category !== 'Necklace' && bp.category !== 'Rings',
-              },
-              local,
-              bp
-            );
-          });
-          setCatalog(merged);
+        if (window.F3Supabase && window.F3Supabase.isConfigured()) {
+          const rows = await window.F3Supabase.getProducts();
+          if (Array.isArray(rows) && rows.length > 0) {
+            setCatalog(rows);
+          }
+          return;
         }
       } catch (err) {
-        // Static GitHub Pages mode — silently keep local storeData catalog
+        // Keep local storeData catalog gracefully
       }
     }, []);
 
