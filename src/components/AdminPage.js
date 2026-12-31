@@ -19,7 +19,9 @@
   window.F3AdminPage = function AdminPage({
     brand,
     fallbackProducts,
+    isPreLaunch,
     onExitAdmin,
+    onEnterOwnerPreview,
     onCatalogUpdated,
   }) {
     const [token, setToken] = useState(() => {
@@ -126,6 +128,7 @@
       try {
         window.sessionStorage.removeItem(TOKEN_KEY);
         window.sessionStorage.removeItem(USER_KEY);
+        window.sessionStorage.removeItem('f3_owner_preview_active');
       } catch (e) {}
     };
 
@@ -338,7 +341,18 @@
             'div',
             { className: 'admin-topbar__actions' },
             h('button', { type: 'button', className: 'btn btn--outline-light btn--sm', onClick: () => loadDashboard(token) }, 'Refresh'),
-            h('button', { type: 'button', className: 'btn btn--outline-light btn--sm', onClick: onExitAdmin }, 'Storefront'),
+            isPreLaunch
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'btn btn--outline-light btn--sm',
+                    onClick: () => onEnterOwnerPreview && onEnterOwnerPreview(token),
+                  },
+                  h(Icons.Eye, { size: 14 }),
+                  'Preview Live Storefront'
+                )
+              : h('button', { type: 'button', className: 'btn btn--outline-light btn--sm', onClick: onExitAdmin }, 'Storefront'),
             h(
               'button',
               { type: 'button', className: 'btn btn--gold btn--sm', onClick: handleLogout },

@@ -4091,3 +4091,52 @@ body.drawer-scroll-locked {
     -webkit-text-fill-color: var(--gold-soft);
   }
 }
+
+/* ---------- Owner-Only Pre-Launch Preview Banner ---------- */
+.owner-preview-bar {
+  background: linear-gradient(90deg, #2D091B 0%, #6B123F 50%, #2D091B 100%);
+  color: #FFF5D6;
+  border-bottom: 1px solid rgba(212, 164, 43, 0.55);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.78rem;
+  z-index: 950;
+}
+
+.owner-preview-bar__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+}
+
+.owner-preview-bar__actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.owner-preview-bar__btn {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(229, 207, 160, 0.55);
+  background-color: rgba(250, 248, 245, 0.1);
+  color: #FFF5D6;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.owner-preview-bar__btn:hover {
+  background-color: var(--gold-bright);
+  color: #1B0E14;
+}
+
+.owner-preview-bar__btn--exit {
+  background-color: rgba(212, 164, 43, 0.22);
+}

@@ -15,6 +15,8 @@
 
   const CART_KEY = 'f3_gold_cart_v2';
   const WISH_KEY = 'f3_gold_wishlist_v2';
+  const PREVIEW_FLAG_KEY = 'f3_owner_preview_active';
+  const ADMIN_TOKEN_KEY = 'f3_sb_access_token';
 
   const loadStorage = (key, fallback) => {
     try {
@@ -53,6 +55,7 @@
     const initialRoute = parseRouteFromHash();
 
     const [launched, setLaunched] = useState(() => !isBeforeLaunch());
+    const [ownerPreviewVerified, setOwnerPreviewVerified] = useState(false);
     const [page, setPage] = useState(initialRoute.page); // store | admin
     const [activeView, setActiveView] = useState(initialRoute.activeView); // featured | new-arrivals | category
     const [activeCategory, setActiveCategory] = useState(initialRoute.activeCategory);
@@ -86,6 +89,37 @@
     useEffect(() => {
       refreshCatalogFromBackend();
     }, [refreshCatalogFromBackend]);
+
+    // Server-verify any active owner preview session on load (prevents spoofed sessionStorage bypass)
+    useEffect(() => {
+      if (launched) return;
+      let activeFlag = false;
+      let tok = '';
+      try {
+        activeFlag = window.sessionStorage.getItem(PREVIEW_FLAG_KEY) === '1';
+        tok = window.sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+      } catch (e) {}
+      if (!activeFlag || !tok || !window.F3Supabase || !window.F3Supabase.isConfigured()) return;
+      let cancelled = false;
+      window.F3Supabase.isAdmin(tok)
+        .then((ok) => {
+          if (cancelled) return;
+          if (ok) {
+            setOwnerPreviewVerified(true);
+          } else {
+            try {
+              window.sessionStorage.removeItem(PREVIEW_FLAG_KEY);
+            } catch (e) {}
+            setOwnerPreviewVerified(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setOwnerPreviewVerified(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }, [launched]);
 
     // Sync state when browser hash changes (Back/Forward buttons or shared URLs)
     useEffect(() => {
@@ -179,6 +213,33 @@
       window.scrollTo({ top: 0, behavior: 'auto' });
     }, []);
 
+    const enterOwnerPreview = useCallback(async (accessToken) => {
+      if (!accessToken || !window.F3Supabase) return;
+      const ok = await window.F3Supabase.isAdmin(accessToken);
+      if (!ok) {
+        showToast('Admin verification required to preview before launch.');
+        return;
+      }
+      try {
+        window.sessionStorage.setItem(PREVIEW_FLAG_KEY, '1');
+      } catch (e) {}
+      setOwnerPreviewVerified(true);
+      setPage('store');
+      window.location.hash = 'home';
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      showToast('Owner Preview active — public visitors still see the Coming Soon timer.');
+    }, [showToast]);
+
+    const exitOwnerPreview = useCallback(() => {
+      try {
+        window.sessionStorage.removeItem(PREVIEW_FLAG_KEY);
+      } catch (e) {}
+      setOwnerPreviewVerified(false);
+      setPage('store');
+      window.location.hash = '';
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }, []);
+
     // Cart & Wishlist Actions
     const handleAddToCart = useCallback(
       (product, tone, size, qty) => {
@@ -267,13 +328,16 @@
         defaultApiBase: data.apiBaseUrl,
         fallbackProducts: catalog,
         demoOrders: data.demoOrders,
+        isPreLaunch: !launched,
         onExitAdmin: exitAdmin,
+        onEnterOwnerPreview: enterOwnerPreview,
         onCatalogUpdated: refreshCatalogFromBackend,
       });
     }
 
-    // 2. Official Launch Gate: Before 04/01/2027 10:30 AM IST, visitors ONLY see Coming Soon!
-    if (!launched) {
+    // 2. Official Launch Gate: Before 04/01/2027 10:30 AM IST, public visitors ONLY see Coming Soon!
+    //    Only a server-verified logged-in Supabase Admin can enter Owner Preview mode.
+    if (!launched && !ownerPreviewVerified) {
       return h(window.F3ComingSoonPage, {
         brand: data.brand,
         contact: data.contact,
@@ -294,6 +358,25 @@
       'div',
       { className: 'f3-app' },
       h(window.F3AnnouncementBar, { text: data.brand.announcement }),
+
+      !launched &&
+        ownerPreviewVerified &&
+        h(
+          'div',
+          { className: 'owner-preview-bar', role: 'status', 'aria-live': 'polite' },
+          h(
+            'span',
+            { className: 'owner-preview-bar__text' },
+            h(Icons.Eye, { size: 14 }),
+            'Owner Preview Mode — public visitors only see the Coming Soon timer until 04/01/2027 10:30 AM IST.'
+          ),
+          h(
+            'div',
+            { className: 'owner-preview-bar__actions' },
+            h('button', { type: 'button', className: 'owner-preview-bar__btn', onClick: openAdmin }, 'Admin'),
+            h('button', { type: 'button', className: 'owner-preview-bar__btn owner-preview-bar__btn--exit', onClick: exitOwnerPreview }, 'Exit Preview')
+          )
+        ),
 
       h(window.F3Navbar, {
         brand: data.brand,
