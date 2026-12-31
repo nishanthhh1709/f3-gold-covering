@@ -1,11 +1,11 @@
 /* ==========================================================================
-   Component 8: 4-Column Luxury Footer
+   Component 8: 4-Column Luxury Footer with Shining Gold "F3 Gold Covering"
    ========================================================================== */
 (function () {
   const h = React.createElement;
   const Icons = window.F3Icons;
 
-  window.F3Footer = function Footer({ brand, contact }) {
+  window.F3Footer = function Footer({ brand, contact, onOpenAdmin }) {
     return h(
       'footer',
       { id: 'contact', className: 'footer', 'aria-label': 'Store information and footer' },
@@ -15,7 +15,7 @@
         h(
           'div',
           { className: 'footer__grid' },
-          // Column 1: Brand Identity
+          // Column 1: Brand Identity + Shining Gold Text Effect
           h(
             'div',
             null,
@@ -30,14 +30,14 @@
               h(
                 'div',
                 null,
-                h('div', { className: 'footer__brand-name' }, brand.name),
+                h('div', { className: 'footer__brand-name gold-shine-text gold-shine-text--light' }, brand.name),
                 h('div', { className: 'footer__brand-tag' }, brand.tagline)
               )
             ),
             h(
               'p',
               { className: 'footer__about' },
-              'Handcrafted fine Gold Covering jewelry celebrating South Indian artistry — bridal harams, antique jhumkas, nakshi bangles, and contemporary daily essentials with insured pan-India shipping.'
+              'Handcrafted fine Gold Covering jewelry celebrating South Indian artistry — Earrings, Bridal Nose Rings, Necklaces, Bracelets, Temple Bangles & Maang Tikkas with insured pan-India shipping.'
             )
           ),
 
@@ -77,7 +77,9 @@
               h(
                 'li',
                 null,
-                h('a', { href: '#faq', className: 'footer__contact-link', style: { fontSize: '0.82rem', color: 'var(--gold-soft)' } },
+                h(
+                  'a',
+                  { href: '#faq', className: 'footer__contact-link', style: { fontSize: '0.82rem', color: 'var(--gold-soft)' } },
                   'Sizing & Delivery FAQ',
                   h(Icons.ArrowRight, { size: 13 })
                 )
@@ -140,7 +142,7 @@
                   target: '_blank',
                   rel: 'noopener noreferrer',
                   className: 'footer__social-link',
-                  'aria-label': `Follow F3 on Instagram ${contact.instagramHandle}`,
+                  'aria-label': `Follow F3 Gold Covering on Instagram ${contact.instagramHandle}`,
                 },
                 h('span', { className: 'footer__social-icon' }, h(Icons.Instagram, { size: 18 })),
                 h(
@@ -157,7 +159,7 @@
                   target: '_blank',
                   rel: 'noopener noreferrer',
                   className: 'footer__social-link',
-                  'aria-label': `Visit F3 on Facebook ${contact.facebookName}`,
+                  'aria-label': `Visit F3 Gold Covering on Facebook ${contact.facebookName}`,
                 },
                 h('span', { className: 'footer__social-icon' }, h(Icons.Facebook, { size: 18 })),
                 h(
@@ -174,7 +176,7 @@
                   target: '_blank',
                   rel: 'noopener noreferrer',
                   className: 'footer__social-link footer__social-link--wa',
-                  'aria-label': `Chat with F3 on WhatsApp ${contact.primaryPhone}`,
+                  'aria-label': `Chat with F3 Gold Covering on WhatsApp ${contact.primaryPhone}`,
                 },
                 h('span', { className: 'footer__social-icon' }, h(Icons.WhatsApp, { size: 18 })),
                 h(
@@ -188,16 +190,30 @@
           )
         ),
 
-        // Copyright Bar
+        // Copyright & Owner Admin Link Bar
         h(
           'div',
           { className: 'footer__bottom' },
           h('p', null, brand.copyright),
           h(
-            'p',
-            { className: 'footer__bottom-note' },
-            h(Icons.Shield, { size: 14 }),
-            'All type of Gold Covering • Insured Shipping Across India'
+            'div',
+            { style: { display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' } },
+            h(
+              'span',
+              { className: 'footer__bottom-note' },
+              h(Icons.Shield, { size: 14 }),
+              'All type of Gold Covering • Insured Shipping Across India'
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'footer__admin-link',
+                onClick: onOpenAdmin,
+              },
+              h(Icons.Lock, { size: 12 }),
+              'Admin'
+            )
           )
         )
       )

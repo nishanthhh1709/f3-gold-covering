@@ -1,8 +1,11 @@
 /* ==========================================================================
    Component 7a: Slide-Over Shopping Bag / Cart Drawer
+   - Supports quantity controls, live ₹ subtotal, WhatsApp checkout, and
+     optional direct order save into Python backend Pending Orders list.
    ========================================================================== */
 (function () {
   const h = React.createElement;
+  const { useState } = React;
   const Icons = window.F3Icons;
   const formatINR = window.F3StoreData.formatINR;
 
@@ -10,10 +13,17 @@
     open,
     items,
     contact,
+    apiBaseUrl,
     onClose,
     onUpdateQty,
     onRemove,
+    onClearCart,
+    onToast,
   }) {
+    const [showCheckoutForm, setShowCheckoutForm] = useState(false);
+    const [cust, setCust] = useState({ name: '', phone: '', city: '' });
+    const [submitting, setSubmitting] = useState(false);
+
     const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
     const totalMrp = items.reduce((sum, item) => sum + item.mrp * item.qty, 0);
     const savings = Math.max(0, totalMrp - subtotal);
@@ -34,6 +44,43 @@
       return `${contact.whatsappUrl}?text=${encodeURIComponent(lines.join('\n'))}`;
     };
 
+    const handlePlaceBackendOrder = async (e) => {
+      e.preventDefault();
+      if (!cust.name.trim() || !cust.phone.trim()) return;
+      setSubmitting(true);
+      try {
+        const res = await fetch(`${apiBaseUrl || ''}/api/orders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customerName: cust.name.trim(),
+            phone: cust.phone.trim(),
+            city: cust.city.trim(),
+            items: items.map((i) => ({
+              title: i.title,
+              category: i.category || 'Jewelry',
+              qty: i.qty,
+              price: i.price,
+              toneLabel: i.toneLabel,
+              size: i.size,
+            })),
+            source: 'Website',
+          }),
+        });
+        if (!res.ok) throw new Error('Order failed');
+        const data = await res.json();
+        setCust({ name: '', phone: '', city: '' });
+        setShowCheckoutForm(false);
+        onClearCart();
+        onClose();
+        onToast(`Order ${data.orderId} saved! Our team will confirm shortly.`);
+      } catch (err) {
+        onToast('Backend offline — please tap Confirm Order on WhatsApp.');
+      } finally {
+        setSubmitting(false);
+      }
+    };
+
     return h(
       'div',
       {
@@ -47,7 +94,6 @@
       h(
         'aside',
         { className: 'drawer__panel' },
-        // Head
         h(
           'div',
           { className: 'drawer__head' },
@@ -69,7 +115,6 @@
           )
         ),
 
-        // Body
         h(
           'div',
           { className: 'drawer__body' },
@@ -79,14 +124,10 @@
                 { className: 'drawer__empty' },
                 h('div', { className: 'drawer__empty-icon' }, h(Icons.Bag, { size: 26 })),
                 h('h3', { style: { fontSize: '1.25rem', color: 'var(--text-charcoal)' } }, 'Your jewelry bag is empty'),
-                h('p', { style: { fontSize: '0.88rem', maxWidth: '260px' } }, 'Explore our New Year 30% offer on bridal sets, jhumkas, bangles, and rings.'),
+                h('p', { style: { fontSize: '0.88rem', maxWidth: '260px' } }, 'Explore our New Arrivals, Earrings, Nose Rings, Necklaces, Bracelets, Bangles & Tikkas.'),
                 h(
                   'button',
-                  {
-                    type: 'button',
-                    className: 'btn btn--primary btn--sm',
-                    onClick: onClose,
-                  },
+                  { type: 'button', className: 'btn btn--primary btn--sm', onClick: onClose },
                   'Continue Shopping'
                 )
               )
@@ -120,10 +161,7 @@
                     h(
                       'div',
                       { className: 'cart-item__meta' },
-                      h('span', {
-                        className: 'cart-item__tone-dot',
-                        style: { backgroundColor: item.toneHex },
-                      }),
+                      h('span', { className: 'cart-item__tone-dot', style: { backgroundColor: item.toneHex } }),
                       h('span', null, item.toneLabel + (item.size ? ' • ' + item.size : ''))
                     ),
                     h(
@@ -161,7 +199,6 @@
               )
         ),
 
-        // Footer
         items.length > 0 &&
           h(
             'div',
@@ -185,22 +222,59 @@
               h('span', null, 'Subtotal'),
               h('span', null, formatINR(subtotal))
             ),
-            h(
-              'a',
-              {
-                href: buildWhatsAppOrderUrl(),
-                target: '_blank',
-                rel: 'noopener noreferrer',
-                className: 'btn btn--gold btn--full',
-              },
-              h(Icons.WhatsApp, { size: 17 }),
-              'Confirm Order on WhatsApp'
-            ),
-            h(
-              'p',
-              { className: 'cart-note' },
-              'Every order includes F3 velvet pouch packaging & 6-month warranty.'
-            )
+            showCheckoutForm
+              ? h(
+                  'form',
+                  { className: 'cart-checkout-form', onSubmit: handlePlaceBackendOrder },
+                  h('input', {
+                    required: true,
+                    placeholder: 'Your Full Name',
+                    value: cust.name,
+                    onChange: (e) => setCust(Object.assign({}, cust, { name: e.target.value })),
+                  }),
+                  h('input', {
+                    required: true,
+                    placeholder: 'Mobile / WhatsApp Number',
+                    value: cust.phone,
+                    onChange: (e) => setCust(Object.assign({}, cust, { phone: e.target.value })),
+                  }),
+                  h('input', {
+                    placeholder: 'City (e.g., Coimbatore)',
+                    value: cust.city,
+                    onChange: (e) => setCust(Object.assign({}, cust, { city: e.target.value })),
+                  }),
+                  h(
+                    'div',
+                    { style: { display: 'flex', gap: '8px' } },
+                    h('button', { type: 'submit', className: 'btn btn--primary btn--sm', style: { flex: 1 }, disabled: submitting }, submitting ? 'Saving...' : 'Place Order'),
+                    h('button', { type: 'button', className: 'btn btn--outline btn--sm', onClick: () => setShowCheckoutForm(false) }, 'Cancel')
+                  )
+                )
+              : h(
+                  React.Fragment,
+                  null,
+                  h(
+                    'a',
+                    {
+                      href: buildWhatsAppOrderUrl(),
+                      target: '_blank',
+                      rel: 'noopener noreferrer',
+                      className: 'btn btn--gold btn--full',
+                    },
+                    h(Icons.WhatsApp, { size: 17 }),
+                    'Confirm Order on WhatsApp'
+                  ),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'btn btn--outline btn--sm btn--full',
+                      onClick: () => setShowCheckoutForm(true),
+                    },
+                    'Submit Order to Store'
+                  )
+                ),
+            h('p', { className: 'cart-note' }, 'Every order includes F3 velvet pouch packaging & 6-month warranty.')
           )
       )
     );

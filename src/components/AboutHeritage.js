@@ -49,7 +49,7 @@
           h(
             'p',
             { className: 'about-content__text' },
-            'Tucked on Thomas Street right behind Roshan Bangles in Coimbatore, F3 curates every type of fine Gold Covering jewelry — from grand bridal harams and temple chokers to sleek daily chains, rings, jhumkas, and kadas.'
+            'Tucked on Thomas Street right behind Roshan Bangles in Coimbatore, F3 Gold Covering curates fine South Indian ornaments — Earrings, Bridal Nose Rings, Bracelets, Temple Bangles, Maang Tikkas, and heirloom Necklaces.'
           ),
           h(
             'p',

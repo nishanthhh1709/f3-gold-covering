@@ -1,14 +1,20 @@
 /* ==========================================================================
-   F3 Gold Covering Jewelry — Root React Application
+   F3 Gold Covering — Root React Application & URL Hash State Router
+   Handles:
+     1. Pre-launch Coming Soon Gate (until 04/01/2027 10:30 AM IST)
+     2. Owner Admin Dashboard Route (#admin) — always reachable securely
+     3. URL-synced Side Menu Views (#view=new-arrivals, #category=<slug>, #home)
+     4. Optional live sync with Python backend (falls back cleanly on GitHub Pages)
    ========================================================================== */
 (function () {
   const h = React.createElement;
   const { useState, useEffect, useCallback } = React;
   const data = window.F3StoreData;
+  const launchCfg = window.F3LaunchConfig;
   const Icons = window.F3Icons;
 
-  const CART_KEY = 'f3_gold_cart_v1';
-  const WISH_KEY = 'f3_gold_wishlist_v1';
+  const CART_KEY = 'f3_gold_cart_v2';
+  const WISH_KEY = 'f3_gold_wishlist_v2';
 
   const loadStorage = (key, fallback) => {
     try {
@@ -19,27 +25,104 @@
     }
   };
 
+  function isBeforeLaunch() {
+    if (!launchCfg || !launchCfg.enabled) return false;
+    const launchMs = new Date(launchCfg.launchDateISO).getTime();
+    return Number.isFinite(launchMs) && Date.now() < launchMs;
+  }
+
+  function parseRouteFromHash() {
+    const raw = (window.location.hash || '').replace(/^#/, '');
+    if (raw === 'admin') {
+      return { page: 'admin', activeView: 'featured', activeCategory: null };
+    }
+    if (raw === 'view=new-arrivals') {
+      return { page: 'store', activeView: 'new-arrivals', activeCategory: null };
+    }
+    if (raw.startsWith('category=')) {
+      const slug = raw.slice('category='.length).trim().toLowerCase();
+      const found = data.menuCategories.find((c) => c.slug === slug);
+      if (found) {
+        return { page: 'store', activeView: 'category', activeCategory: found.id };
+      }
+    }
+    return { page: 'store', activeView: 'featured', activeCategory: null };
+  }
+
   function App() {
-    const [activeCategory, setActiveCategory] = useState('All');
+    const initialRoute = parseRouteFromHash();
+
+    const [launched, setLaunched] = useState(() => !isBeforeLaunch());
+    const [page, setPage] = useState(initialRoute.page); // store | admin
+    const [activeView, setActiveView] = useState(initialRoute.activeView); // featured | new-arrivals | category
+    const [activeCategory, setActiveCategory] = useState(initialRoute.activeCategory);
+    const [catalog, setCatalog] = useState(data.products);
+
     const [cart, setCart] = useState(() => loadStorage(CART_KEY, []));
     const [wishlistIds, setWishlistIds] = useState(() => loadStorage(WISH_KEY, []));
     const [cartOpen, setCartOpen] = useState(false);
     const [wishlistOpen, setWishlistOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
-    const [quickView, setQuickView] = useState(null); // { product, toneId }
+    const [quickView, setQuickView] = useState(null);
     const [toast, setToast] = useState(null);
 
-    const showToast = useCallback((message) => {
-      setToast(message);
+    const showToast = useCallback((message) => setToast(message), []);
+
+    // Optional live catalog fetch from Python backend (gracefully falls back to storeData.js)
+    const refreshCatalogFromBackend = useCallback(async () => {
+      if (!data.apiBaseUrl && window.location.port !== '8000') return;
+      try {
+        const res = await fetch(`${data.apiBaseUrl || ''}/api/products`);
+        if (!res.ok) return;
+        const json = await res.json();
+        if (Array.isArray(json.products) && json.products.length > 0) {
+          // Merge backend fields while keeping rich local alt/sizes/specs defaults
+          const merged = json.products.map((bp) => {
+            const local = data.products.find((lp) => lp.id === bp.id) || {};
+            return Object.assign(
+              {
+                sizes: ['Standard'],
+                specs: ['Micro-Gold Covering Finish', '6 Month Color Warranty'],
+                alt: bp.title,
+                featuredTopLevel: bp.category !== 'Necklace' && bp.category !== 'Rings',
+              },
+              local,
+              bp
+            );
+          });
+          setCatalog(merged);
+        }
+      } catch (err) {
+        // Static GitHub Pages mode — silently keep local storeData catalog
+      }
     }, []);
 
+    useEffect(() => {
+      refreshCatalogFromBackend();
+    }, [refreshCatalogFromBackend]);
+
+    // Sync state when browser hash changes (Back/Forward buttons or shared URLs)
+    useEffect(() => {
+      const onHashChange = () => {
+        const r = parseRouteFromHash();
+        setPage(r.page);
+        if (r.page === 'store') {
+          setActiveView(r.activeView);
+          setActiveCategory(r.activeCategory);
+        }
+      };
+      window.addEventListener('hashchange', onHashChange);
+      return () => window.removeEventListener('hashchange', onHashChange);
+    }, []);
+
+    // Toast auto-dismiss
     useEffect(() => {
       if (!toast) return;
       const t = setTimeout(() => setToast(null), 2800);
       return () => clearTimeout(t);
     }, [toast]);
 
-    // Persist cart & wishlist safely
+    // Persist cart & wishlist
     useEffect(() => {
       try {
         window.localStorage.setItem(CART_KEY, JSON.stringify(cart));
@@ -52,7 +135,7 @@
       } catch (err) {}
     }, [wishlistIds]);
 
-    // Lock body scroll & handle Escape across overlays
+    // Lock body scroll & Escape handling for modals/drawers
     const anyOverlayOpen = cartOpen || wishlistOpen || searchOpen || Boolean(quickView);
     useEffect(() => {
       document.body.classList.toggle('scroll-locked', anyOverlayOpen);
@@ -69,10 +152,52 @@
       return () => document.removeEventListener('keydown', onKey);
     }, [anyOverlayOpen]);
 
+    // Route Navigation helpers syncing URL hash
+    const selectHome = useCallback(() => {
+      setPage('store');
+      setActiveView('featured');
+      setActiveCategory(null);
+      window.location.hash = 'home';
+    }, []);
+
+    const selectFeatured = useCallback(() => {
+      setPage('store');
+      setActiveView('featured');
+      setActiveCategory(null);
+      window.location.hash = 'collections';
+    }, []);
+
+    const selectNewArrivals = useCallback(() => {
+      setPage('store');
+      setActiveView('new-arrivals');
+      setActiveCategory(null);
+      window.location.hash = 'view=new-arrivals';
+    }, []);
+
+    const selectCategory = useCallback((cat) => {
+      setPage('store');
+      setActiveView('category');
+      setActiveCategory(cat.id);
+      window.location.hash = `category=${cat.slug}`;
+    }, []);
+
+    const openAdmin = useCallback(() => {
+      setPage('admin');
+      window.location.hash = 'admin';
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }, []);
+
+    const exitAdmin = useCallback(() => {
+      setPage('store');
+      window.location.hash = 'home';
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }, []);
+
+    // Cart & Wishlist Actions
     const handleAddToCart = useCallback(
       (product, tone, size, qty) => {
         const chosenTone = tone || data.metalTones[0];
-        const chosenSize = size || product.sizes[0] || 'Standard';
+        const chosenSize = size || (product.sizes && product.sizes[0]) || 'Standard';
         const amount = qty || 1;
         const itemKey = `${product.id}__${chosenTone.id}__${chosenSize}`;
 
@@ -89,6 +214,7 @@
               key: itemKey,
               id: product.id,
               title: product.title,
+              category: product.category,
               price: product.price,
               mrp: product.mrp,
               image: product.image,
@@ -101,7 +227,6 @@
             },
           ];
         });
-
         showToast(`Added ${product.title} (${chosenTone.label}) to your bag`);
       },
       [showToast]
@@ -121,11 +246,13 @@
       setCart((prev) => prev.filter((item) => item.key !== itemKey));
     }, []);
 
+    const handleClearCart = useCallback(() => setCart([]), []);
+
     const handleToggleWishlist = useCallback(
       (productId) => {
         setWishlistIds((prev) => {
           const exists = prev.includes(productId);
-          const prod = data.products.find((p) => p.id === productId);
+          const prod = catalog.find((p) => p.id === productId);
           showToast(
             exists
               ? `Removed ${prod ? prod.title : 'item'} from wishlist`
@@ -134,12 +261,12 @@
           return exists ? prev.filter((id) => id !== productId) : [...prev, productId];
         });
       },
-      [showToast]
+      [catalog, showToast]
     );
 
     const handleMoveWishlistToBag = useCallback(
       (product, tone) => {
-        handleAddToCart(product, tone, product.sizes[0], 1);
+        handleAddToCart(product, tone, (product.sizes && product.sizes[0]) || 'Standard', 1);
         setWishlistIds((prev) => prev.filter((id) => id !== product.id));
         setWishlistOpen(false);
         setCartOpen(true);
@@ -147,8 +274,35 @@
       [handleAddToCart]
     );
 
+    // 1. Owner Admin Page (always reachable at #admin even prior to launch!)
+    if (page === 'admin') {
+      return h(window.F3AdminPage, {
+        brand: data.brand,
+        defaultApiBase: data.apiBaseUrl,
+        fallbackProducts: catalog,
+        demoOrders: data.demoOrders,
+        onExitAdmin: exitAdmin,
+        onCatalogUpdated: refreshCatalogFromBackend,
+      });
+    }
+
+    // 2. Official Launch Gate: Before 04/01/2027 10:30 AM IST, visitors ONLY see Coming Soon!
+    if (!launched) {
+      return h(window.F3ComingSoonPage, {
+        brand: data.brand,
+        contact: data.contact,
+        launchConfig: launchCfg,
+        apiBaseUrl: data.apiBaseUrl,
+        onLaunchComplete: () => {
+          setLaunched(true);
+          window.location.hash = 'home';
+        },
+      });
+    }
+
+    // 3. Full Live Storefront
     const bagCount = cart.reduce((sum, item) => sum + item.qty, 0);
-    const wishlistProducts = data.products.filter((p) => wishlistIds.includes(p.id));
+    const wishlistProducts = catalog.filter((p) => wishlistIds.includes(p.id));
 
     return h(
       'div',
@@ -158,35 +312,46 @@
       h(window.F3Navbar, {
         brand: data.brand,
         contact: data.contact,
+        menuCategories: data.menuCategories,
         bagCount,
         wishlistCount: wishlistIds.length,
+        activeView,
         activeCategory,
-        onSelectNav: (cat) => setActiveCategory(cat),
+        onSelectHome: selectHome,
+        onSelectNewArrivals: selectNewArrivals,
+        onSelectFeatured: selectFeatured,
+        onSelectCategory: selectCategory,
         onOpenSearch: () => setSearchOpen(true),
         onOpenWishlist: () => setWishlistOpen(true),
         onOpenCart: () => setCartOpen(true),
+        onOpenAdmin: openAdmin,
       }),
 
       h(
         'main',
         null,
         h(window.F3HeroSection, {
-          brand: data.brand,
           contact: data.contact,
-          quotes: data.heroQuotes,
+          onShopNow: selectFeatured,
+          onOpenNewArrivals: selectNewArrivals,
         }),
 
         h(window.F3CategoryStrip, {
-          categories: data.categories,
+          categories: data.quickCategories,
+          activeView,
           activeCategory,
-          onSelectCategory: (cat) => setActiveCategory(cat),
+          onSelectCategory: selectCategory,
         }),
 
         h(window.F3ProductGrid, {
-          products: data.products,
+          products: catalog,
           tones: data.metalTones,
+          menuCategories: data.menuCategories,
+          activeView,
           activeCategory,
-          onSelectCategory: (cat) => setActiveCategory(cat),
+          onSelectFeatured: selectFeatured,
+          onSelectNewArrivals: selectNewArrivals,
+          onSelectCategory: selectCategory,
           wishlistIds,
           onToggleWishlist: handleToggleWishlist,
           onAddToCart: handleAddToCart,
@@ -203,22 +368,22 @@
         })
       ),
 
-      h(window.F3Footer, { brand: data.brand, contact: data.contact }),
+      h(window.F3Footer, { brand: data.brand, contact: data.contact, onOpenAdmin: openAdmin }),
 
-      // Floating Customer Care Message Bubble
       h(window.F3FloatingCustomerCare, { contact: data.contact }),
 
-      // Slide-Over Cart Drawer
       h(window.F3CartDrawer, {
         open: cartOpen,
         items: cart,
         contact: data.contact,
+        apiBaseUrl: data.apiBaseUrl,
         onClose: () => setCartOpen(false),
         onUpdateQty: handleUpdateQty,
         onRemove: handleRemoveCart,
+        onClearCart: handleClearCart,
+        onToast: showToast,
       }),
 
-      // Wishlist Drawer
       h(window.F3WishlistDrawer, {
         open: wishlistOpen,
         wishlistProducts,
@@ -228,15 +393,13 @@
         onMoveToBag: handleMoveWishlistToBag,
       }),
 
-      // Search Overlay
       h(window.F3SearchOverlay, {
         open: searchOpen,
-        products: data.products,
+        products: catalog,
         onClose: () => setSearchOpen(false),
         onSelectProduct: (product) => setQuickView({ product, toneId: product.defaultTone }),
       }),
 
-      // Quick-View Modal
       h(window.F3QuickViewModal, {
         product: quickView ? quickView.product : null,
         initialToneId: quickView ? quickView.toneId : null,
@@ -247,7 +410,6 @@
         onClose: () => setQuickView(null),
       }),
 
-      // Toast Confirmation
       toast &&
         h(
           'div',

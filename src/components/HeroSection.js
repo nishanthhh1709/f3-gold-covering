@@ -1,153 +1,137 @@
 /* ==========================================================================
-   Component 2: Split Luxury Hero Section + Panoramic Banner Quotes + Marquee
+   Component 2: Magenta-and-Ivory Split Luxury Hero Banner
+   - Headline: "Welcome to F3 Gold Covering"
+   - Gold accent sweep + velvet jewelry display visual (./assets/hero-velvet-display.jpg)
+   - SHOP NOW CTA + NEW badge
+   - Crisp responsive layout across desktop, tablet & mobile
    ========================================================================== */
 (function () {
   const h = React.createElement;
-  const { useState, useEffect } = React;
   const Icons = window.F3Icons;
 
-  window.F3HeroSection = function HeroSection({ brand, contact, quotes }) {
-    const [activeQuote, setActiveQuote] = useState(0);
-
-    useEffect(() => {
-      const timer = setInterval(() => {
-        setActiveQuote((prev) => (prev + 1) % quotes.length);
-      }, 6500);
-      return () => clearInterval(timer);
-    }, [quotes.length]);
-
-    const current = quotes[activeQuote];
+  window.F3HeroSection = function HeroSection({ contact, onShopNow, onOpenNewArrivals }) {
     const marqueeCopies = [0, 1, 2, 3];
 
     return h(
       'section',
-      { id: 'home', className: 'hero', 'aria-label': 'Hero showcase' },
-
-      // Top Split Luxury Headline Block
+      { id: 'home', className: 'hero-v2', 'aria-label': 'F3 Gold Covering hero banner' },
       h(
         'div',
-        { className: 'container hero__intro' },
+        { className: 'hero-v2__split' },
+        // Left: Royal Magenta Editorial Panel with Gold Accent Sweep
         h(
           'div',
-          null,
-          h('span', { className: 'eyebrow eyebrow--left' }, 'Coimbatore • Fine Gold Covering'),
-          h(
-            'h1',
-            { className: 'hero__title' },
-            'Timeless Craft, ',
-            h('br'),
-            h('em', null, 'Modern Elegance')
-          )
-        ),
-        h(
-          'div',
-          { className: 'hero__right-intro' },
-          h(
-            'p',
-            { className: 'hero__subtitle' },
-            'Discover F3’s handcrafted fine Gold Covering jewelry — from heirloom South Indian bridal harams and antique jhumkas to refined daily rings, sealed for lasting 22K radiance and insured across India.'
-          ),
+          { className: 'hero-v2__left' },
+          h('div', { className: 'hero-v2__gold-sweep', 'aria-hidden': 'true' }),
           h(
             'div',
-            { className: 'hero__cta-row' },
+            { className: 'hero-v2__content' },
             h(
-              'a',
-              { href: '#collections', className: 'btn btn--primary' },
-              'Explore Collection',
-              h(Icons.ArrowRight, { size: 15 })
+              'div',
+              { className: 'hero-v2__badge-row' },
+              h('span', { className: 'hero-v2__new-badge' }, 'NEW'),
+              h('span', { className: 'hero-v2__eyebrow' }, 'Coimbatore • Signature Gold Covering')
             ),
+            h(
+              'h1',
+              { className: 'hero-v2__title' },
+              'Welcome to ',
+              h('br'),
+              h('span', { className: 'gold-shine-text gold-shine-text--light' }, 'F3 Gold Covering')
+            ),
+            h(
+              'p',
+              { className: 'hero-v2__subtitle' },
+              'Handcrafted South Indian micro-gold covering jewelry — radiant Earrings, Bridal Nose Rings, Bracelets, Temple Bangles & Maang Tikkas finished with our 6-month warranty and insured pan-India shipping.'
+            ),
+            h(
+              'div',
+              { className: 'hero-v2__cta-row' },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'btn btn--gold',
+                  onClick: () => {
+                    onShopNow();
+                    const el = document.getElementById('collections');
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  },
+                },
+                'SHOP NOW',
+                h(Icons.ArrowRight, { size: 16 })
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'btn btn--outline-light',
+                  onClick: () => {
+                    onOpenNewArrivals();
+                    const el = document.getElementById('collections');
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  },
+                },
+                h(Icons.Sparkles, { size: 15 }),
+                'New Arrivals'
+              )
+            ),
+            h(
+              'div',
+              { className: 'hero-v2__stats' },
+              h(
+                'div',
+                null,
+                h('div', { className: 'hero-v2__stat-val' }, '30%'),
+                h('div', { className: 'hero-v2__stat-lbl' }, 'New Year Off')
+              ),
+              h(
+                'div',
+                null,
+                h('div', { className: 'hero-v2__stat-val' }, '6 Mo'),
+                h('div', { className: 'hero-v2__stat-lbl' }, 'Color Warranty')
+              ),
+              h(
+                'div',
+                null,
+                h('div', { className: 'hero-v2__stat-val' }, 'Pan-IN'),
+                h('div', { className: 'hero-v2__stat-lbl' }, 'Insured Delivery')
+              )
+            )
+          )
+        ),
+
+        // Diagonal Gold Divider Accent
+        h('div', { className: 'hero-v2__divider', 'aria-hidden': 'true' }),
+
+        // Right: Warm Ivory Frame with Generated Velvet Jewelry Display Visual
+        h(
+          'div',
+          { className: 'hero-v2__right' },
+          h(
+            'div',
+            { className: 'hero-v2__media-frame' },
+            h('img', {
+              src: './assets/hero-velvet-display.jpg',
+              alt: 'F3 Gold Covering luxury temple jewelry displayed on royal magenta velvet and warm ivory silk',
+              className: 'hero-v2__img',
+            }),
             h(
               'a',
               {
                 href: contact.whatsappUrl,
                 target: '_blank',
                 rel: 'noopener noreferrer',
-                className: 'btn btn--outline',
+                className: 'hero-v2__floating-tag',
               },
               h(Icons.WhatsApp, { size: 15 }),
-              'Order on WhatsApp'
+              h('span', null, 'Bridal & Festive Orders • DM Us')
             )
           )
         )
       ),
 
-      // Long Full-Width Left-to-Right Gold Covering Banner with Curated Quotes on Right Side
-      h(
-        'div',
-        { className: 'hero__panoramic' },
-        h('img', {
-          src: './assets/hero-bridal.jpg',
-          alt: 'South Indian bride adorned in layered gold covering necklaces, choker, temple jhumkas, and maang tikka',
-          className: 'hero__banner-img',
-        }),
-        h(
-          'div',
-          { className: 'hero__panoramic-overlay' },
-          h(
-            'div',
-            { className: 'hero__quotes-grid' },
-            // Subtle bottom-left visual caption keeping the bride & jewelry completely unobstructed
-            h(
-              'div',
-              { className: 'hero__visual-caption' },
-              h('span', { className: 'hero__visual-caption-dot', 'aria-hidden': 'true' }),
-              h('span', null, 'Bridal Gold Covering Heritage')
-            ),
-
-            // Right-side Luxury Shop Quotes
-            h(
-              'div',
-              { className: 'hero__quotes-panel' },
-              h('span', { className: 'hero__quote-label' }, 'Words of Craft'),
-              h(
-                'blockquote',
-                { className: 'hero__quote-card', key: activeQuote },
-                h('p', { className: 'hero__quote-text' }, current.quote),
-                h('footer', { className: 'hero__quote-author' }, '— ' + current.author)
-              ),
-              h(
-                'div',
-                { className: 'hero__quote-tabs', role: 'tablist', 'aria-label': 'Jewelry quotes' },
-                quotes.map((q, idx) =>
-                  h('button', {
-                    key: idx,
-                    type: 'button',
-                    role: 'tab',
-                    'aria-selected': idx === activeQuote,
-                    'aria-label': `Show quote ${idx + 1}`,
-                    className: 'hero__quote-dot' + (idx === activeQuote ? ' hero__quote-dot--active' : ''),
-                    onClick: () => setActiveQuote(idx),
-                  })
-                )
-              ),
-              h(
-                'div',
-                { className: 'hero__stat-row' },
-                h(
-                  'div',
-                  null,
-                  h('div', { className: 'hero__stat-value' }, '30%'),
-                  h('div', { className: 'hero__stat-label' }, 'New Year Off')
-                ),
-                h(
-                  'div',
-                  null,
-                  h('div', { className: 'hero__stat-value' }, '6 Mo'),
-                  h('div', { className: 'hero__stat-label' }, 'Color Warranty')
-                ),
-                h(
-                  'div',
-                  null,
-                  h('div', { className: 'hero__stat-value' }, 'Pan-IN'),
-                  h('div', { className: 'hero__stat-label' }, 'Insured Delivery')
-                )
-              )
-            )
-          )
-        )
-      ),
-
-      // Smooth Marquee Announcement Ticker (exact requested offer copy)
+      // Smooth Marquee Announcement Ticker
       h(
         'div',
         {

@@ -121,6 +121,36 @@
         h('path', { d: 'M8.5 13.2L7 22l5-2.8L17 22l-1.5-8.8' })
       ),
 
+    ChevronDown: ({ size, className }) =>
+      h('svg', baseProps(size || 18, className),
+        h('polyline', { points: '6 9 12 15 18 9' })
+      ),
+
+    Lock: ({ size, className }) =>
+      h('svg', baseProps(size || 18, className),
+        h('rect', { x: 4, y: 11, width: 16, height: 10, rx: 2 }),
+        h('path', { d: 'M8 11V7a4 4 0 0 1 8 0v4' })
+      ),
+
+    Sparkles: ({ size, className }) =>
+      h('svg', baseProps(size || 18, className),
+        h('path', { d: 'M12 3l1.6 4.8L18.5 9.5l-4.9 1.7L12 16l-1.6-4.8L5.5 9.5l4.9-1.7L12 3z' }),
+        h('path', { d: 'M19 15l.7 2.1L22 18l-2.3.9L19 21l-.7-2.1L16 18l2.3-.9L19 15z' })
+      ),
+
+    Eye: ({ size, className }) =>
+      h('svg', baseProps(size || 18, className),
+        h('path', { d: 'M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z' }),
+        h('circle', { cx: 12, cy: 12, r: 3 })
+      ),
+
+    Logout: ({ size, className }) =>
+      h('svg', baseProps(size || 18, className),
+        h('path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }),
+        h('polyline', { points: '16 17 21 12 16 7' }),
+        h('line', { x1: 21, y1: 12, x2: 9, y2: 12 })
+      ),
+
     Truck: ({ size, className }) =>
       h('svg', baseProps(size, className),
         h('rect', { x: 1, y: 5, width: 14, height: 11, rx: 1 }),

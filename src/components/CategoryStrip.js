@@ -1,22 +1,21 @@
 /* ==========================================================================
-   Component 3: Category Strip (4 Circular/Rounded Cards with Zoom-on-Hover)
+   Component 3: Quick Category Strip (Rings & Necklace intentionally excluded)
+   Shows: Earrings, Nose Ring, Bracelet, Bangles, Tikkas
    ========================================================================== */
 (function () {
   const h = React.createElement;
   const Icons = window.F3Icons;
 
-  window.F3CategoryStrip = function CategoryStrip({ categories, activeCategory, onSelectCategory }) {
-    const handleClick = (categoryId) => {
-      onSelectCategory(categoryId);
+  window.F3CategoryStrip = function CategoryStrip({ categories, activeView, activeCategory, onSelectCategory }) {
+    const handleClick = (cat) => {
+      onSelectCategory(cat);
       const grid = document.getElementById('collections');
-      if (grid) {
-        grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     return h(
       'section',
-      { id: 'categories', className: 'section', 'aria-label': 'Shop by category' },
+      { id: 'categories', className: 'section', 'aria-label': 'Explore jewelry categories' },
       h(
         'div',
         { className: 'container' },
@@ -28,12 +27,12 @@
           h(
             'p',
             { className: 'section-subtitle' },
-            'Explore four signature pillars of F3 fine Gold Covering craftsmanship, designed for bridal grandiosity and effortless daily grace.'
+            'Discover our signature gold covering collections — or open the side Menu for New Arrivals and Necklaces.'
           )
         ),
         h(
           'div',
-          { className: 'category-grid' },
+          { className: 'category-grid category-grid--5' },
           categories.map((cat) =>
             h(
               'button',
@@ -41,9 +40,10 @@
                 key: cat.id,
                 type: 'button',
                 className:
-                  'category-card' + (activeCategory === cat.id ? ' category-card--active' : ''),
-                onClick: () => handleClick(cat.id),
-                'aria-label': `Filter products by ${cat.name}`,
+                  'category-card' +
+                  (activeView === 'category' && activeCategory === cat.id ? ' category-card--active' : ''),
+                onClick: () => handleClick(cat),
+                'aria-label': `Browse ${cat.name}`,
               },
               h(
                 'div',
